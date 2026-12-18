@@ -47,12 +47,10 @@ class CarGraphQLController(
     }
 
     @MutationMapping
-    fun deleteCar(@Argument id: Long): CarDto? {
-        val deletedCar = carUpdateService.deleteCar(id)
-        if (deletedCar != null) {
-            deletedCarSink.tryEmitNext(deletedCar)
-        }
-        return deletedCar
+    fun deleteCar(@Argument id: Long): Boolean {
+        val deletedCar = carUpdateService.deleteCar(id) ?: return false
+        deletedCarSink.tryEmitNext(deletedCar)
+        return true
     }
 
     @SubscriptionMapping

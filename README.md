@@ -1,228 +1,51 @@
+# Cars GraphQL API
 
-# Car GraphQL API
+A Kotlin, Spring Boot 3, and PostgreSQL catalog API. The GraphQL schema exposes queries and mutations for cars, plus subscriptions for updates and deletions.
 
-This project is a **GraphQL API** built using **Spring Boot** with **Kotlin**. It allows users to manage a collection of cars, providing CRUD operations like creating, updating, deleting, and querying car details. Additionally, the API supports **subscriptions** to listen for updates and deletions of cars in real time.
+## Run locally
 
----
+Use JDK 21 and a local PostgreSQL instance. This example starts one with Docker.
 
-## Features
+```sh
+docker run --rm --name cars-db -e POSTGRES_DB=carsdb \
+  -e POSTGRES_USER=cars -e POSTGRES_PASSWORD=cars -p 5432:5432 postgres:16-alpine
 
-- **Queries**: Retrieve all cars or a single car by ID.
-- **Mutations**: Add, update, and delete cars.
-- **Subscriptions**: Real-time streaming of updated and deleted cars.
-- **Input Types**: Ability to input car details like brand, model, year, color, and price.
-
----
-
-## Technologies
-
-- **Backend**: 
-  - Spring Boot (2.x)
-  - Spring GraphQL
-  - Kotlin
-  - Reactor (for reactive programming)
-  
-- **Database**:
-  - In-memory database or PostgreSQL (as you implement it).
-
-- **Testing**:
-  - JUnit 5
-  - MockK (for mocking services)
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- **JDK 17+**
-- **Gradle** (for build management)
-
-### Clone the repository
-
-```bash
-git clone https://github.com/yourusername/car-graphql-api.git
-cd car-graphql-api
+# In another terminal
+CARS_DB_PASSWORD=cars ./gradlew bootRun
 ```
 
-### Build and Run the Application
+Set `CARS_DB_URL`, `CARS_DB_USER`, and `CARS_DB_PASSWORD` to use another database. Open [GraphiQL](http://localhost:8080/graphiql) or send requests to `http://localhost:8080/graphql`.
 
-1. **Build the project**:
+## Try a subscription
 
-   ```bash
-   ./gradlew build
-   ```
+Create a car in GraphiQL and keep the returned ID.
 
-2. **Run the application**:
-
-   ```bash
-   ./gradlew bootRun
-   ```
-
-The application will start on `http://localhost:8080`.
-
----
-
-## GraphQL Endpoints
-
-- **Query**: 
-  - `getAllCars`: Retrieve a list of all cars.
-  - `getCarById(id: Long)`: Retrieve a car by its ID.
-
-- **Mutation**:
-  - `addCar(car: CarInput)`: Add a new car.
-  - `updateCar(id: Long, car: CarInput)`: Update an existing car by ID.
-  - `deleteCar(id: Long)`: Delete a car by ID.
-
-- **Subscription**:
-  - `carUpdated`: Stream real-time updates when a car is modified.
-  - `carDeleted`: Stream real-time notifications when a car is deleted.
-
----
-
-## GraphQL Schema
-
-### CarDto
-
-```graphql
-type CarDto {
-  id: Long!
-  brand: String!
-  model: String!
-  color: String!
-  year: Int!
-  price: Int!
-}
-```
-
-### CarInput
-
-```graphql
-input CarInput {
-  brand: String!
-  model: String!
-  color: String!
-  year: Int!
-  price: Int!
-}
-```
-
----
-
-## Example GraphQL Queries
-
-### Query: Get all cars
-```graphql
-query {
-  getAllCars {
-    id
-    brand
-    model
-    color
-    year
-    price
-  }
-}
-```
-
-### Query: Get car by ID
-```graphql
-query {
-  getCarById(id: 1) {
-    id
-    brand
-    model
-    color
-    year
-    price
-  }
-}
-```
-
-### Mutation: Add a new car
 ```graphql
 mutation {
-  addCar(car: {brand: "Tesla", model: "Model 3", color: "White", year: 2023, price: 45000}) {
+  addCar(car: {brand: "Toyota", model: "Corolla", color: "Red", year: 2024, price: 24000}) {
     id
-    brand
-    model
     color
-    year
-    price
   }
 }
 ```
 
-### Mutation: Update a car
+Run `subscription { carUpdated { id color } }` in one tab. Update the car from another tab, replacing the example ID with the ID returned above.
+
 ```graphql
 mutation {
-  updateCar(id: 1, car: {brand: "Tesla", model: "Model S", color: "Red", year: 2023, price: 60000}) {
+  updateCar(id: "1", car: {brand: "Toyota", model: "Corolla", color: "Blue", year: 2024, price: 24000}) {
     id
-    brand
-    model
     color
-    year
-    price
   }
 }
 ```
 
-### Mutation: Delete a car
-```graphql
-mutation {
-  deleteCar(id: 1) {
-    id
-    brand
-    model
-    color
-    year
-    price
-  }
-}
-```
+The subscriber receives the changed color over `ws://localhost:8080/graphql`. `deleteCar` returns a Boolean indicating whether a car was deleted, and `carDeleted` publishes the deleted record. Subscription events are kept in memory on the running server.
 
----
+## Tests
 
-## Real-time Subscriptions
-
-- **Listen for updated cars**:
-  ```graphql
-  subscription {
-    carUpdated {
-      id
-      brand
-      model
-      color
-      year
-      price
-    }
-  }
-  ```
-
-- **Listen for deleted cars**:
-  ```graphql
-  subscription {
-    carDeleted {
-      id
-      brand
-      model
-      color
-      year
-      price
-    }
-  }
-  ```
-
----
-
-## Unit Tests
-
-This project includes unit tests for the GraphQL controllers using **JUnit 5** and **MockK** for mocking dependencies.
-
-To run tests:
-
-```bash
+```sh
 ./gradlew test
 ```
 
----
+Tests run without a database. They cover controller behavior and exercise the actual Spring GraphQL schema, including a mutation followed by a subscription event.

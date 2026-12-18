@@ -94,28 +94,25 @@ class CarGraphQLControllerTest {
     }
 
     @Test
-    fun `deleteCar should return deleted car if found`() {
+    fun `deleteCar should return true if found`() {
         val deletedCar = CarDto(1L, "Toyota", "Camry", "Silver", 2019, 18000)
 
         every { carUpdateService.deleteCar(1L) } returns deletedCar
 
         val result = carGraphQLController.deleteCar(1L)
 
-        assertNotNull(result)
-        assertEquals("Toyota", result?.brand)
-        assertEquals("Silver", result?.color)
-        assertEquals(18000, result?.price)
+        assertTrue(result)
 
         verify(exactly = 1) { carUpdateService.deleteCar(1L) }
     }
 
     @Test
-    fun `deleteCar should return null if car not found`() {
+    fun `deleteCar should return false if car not found`() {
         every { carUpdateService.deleteCar(99L) } returns null
 
         val result = carGraphQLController.deleteCar(99L)
 
-        assertNull(result)
+        assertFalse(result)
 
         verify(exactly = 1) { carUpdateService.deleteCar(99L) }
     }
@@ -127,8 +124,6 @@ class CarGraphQLControllerTest {
         val flux = carGraphQLController.carUpdated()
         val carInput = CarInput("Tesla", "Model S", "Red", 2023, 60000)
         every { carUpdateService.updateCar(1L, carInput) } returns car
-        carGraphQLController.updateCar(1L, carInput)
-
         StepVerifier.create(flux)
             .then { carGraphQLController.updateCar(1L, CarInput("Tesla", "Model S", "Red", 2023, 60000)) }
             .expectNext(car)
@@ -142,8 +137,6 @@ class CarGraphQLControllerTest {
         every { carUpdateService.deleteCar(2L) } returns car
 
         val flux = carGraphQLController.carDeleted()
-        carGraphQLController.deleteCar(2L)
-
         StepVerifier.create(flux)
             .then { carGraphQLController.deleteCar(2L) }
             .expectNext(car)
